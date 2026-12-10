@@ -58,13 +58,20 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(\LucianoPereira\PhpcpdNext\Presentation\ConfidenceFeatures::class)]
 final class PresentationTest extends TestCase
 {
+    private const string CASE_ROWS    = __DIR__ . '/fixtures/caserows';
     private const string DATATABLE    = __DIR__ . '/fixtures/datatable';
     private const string REGISTRATION = __DIR__ . '/fixtures/registration';
     private const string SEEDER       = __DIR__ . '/fixtures/seeder';
     private const string STRATA       = __DIR__ . '/fixtures/strata';
 
-    /** @param list<string> $files */
-    private function present(array $files): Findings
+    /**
+     * A case table written as calls is matched only under normalization, which
+     * folds the literals its rows differ in, so its tests ask for the shipped
+     * default normalization rather than the raw view the rest are written for.
+     *
+     * @param list<string> $files
+     */
+    private function present(array $files, Normalization $normalization = Normalization::Raw): Findings
     {
         // The shipped default. A token is every token now, punctuation
         // included, so a window of seventy spans about half the source it used
@@ -72,7 +79,7 @@ final class PresentationTest extends TestCase
         $config = new StrategyConfiguration(
             minLines: 5,
             minTokens: 100,
-            normalization: Normalization::Raw,
+            normalization: $normalization,
             minSimilarity: 0.7,
         );
 
@@ -87,9 +94,9 @@ final class PresentationTest extends TestCase
      * @param  list<string> $files
      * @return list<Finding>
      */
-    private function findingsOver(array $files): array
+    private function findingsOver(array $files, Normalization $normalization = Normalization::Raw): array
     {
-        $findings = $this->present($files);
+        $findings = $this->present($files, $normalization);
 
         self::assertGreaterThan(0, $findings->count());
 
@@ -101,9 +108,9 @@ final class PresentationTest extends TestCase
      *
      * @param list<string> $files
      */
-    private function assertEveryFindingCarries(string $stratum, array $files): void
+    private function assertEveryFindingCarries(string $stratum, array $files, Normalization $normalization = Normalization::Raw): void
     {
-        foreach ($this->findingsOver($files) as $finding) {
+        foreach ($this->findingsOver($files, $normalization) as $finding) {
             self::assertContains($stratum, $finding->strata);
         }
     }
@@ -115,9 +122,9 @@ final class PresentationTest extends TestCase
      *
      * @param list<string> $files
      */
-    private function assertEveryFindingStaysAsserted(string $stratum, array $files): void
+    private function assertEveryFindingStaysAsserted(string $stratum, array $files, Normalization $normalization = Normalization::Raw): void
     {
-        foreach ($this->findingsOver($files) as $finding) {
+        foreach ($this->findingsOver($files, $normalization) as $finding) {
             self::assertNotContains($stratum, $finding->strata);
             self::assertFalse($finding->demoted());
         }
@@ -216,6 +223,31 @@ final class PresentationTest extends TestCase
             self::SEEDER . '/seeder_a.php',
             self::SEEDER . '/seeder_b.php',
         ]);
+    }
+
+    /**
+     * A case table need not be data either: tests write one as a call per
+     * case, `$this->assertSame(2, $this->complexityOf('…'));` eight times over.
+     * Two such tables have one shape on every row, so any run of rows in one
+     * matches any run in the other, and order — what protects the contiguous
+     * matcher from two tables of the same shape — protects nothing. When no
+     * row of one is a row of the other, all they share is that shape.
+     */
+    #[Test]
+    public function twoCaseTablesOfOneShapeSharingNoRowAreDemoted(): void
+    {
+        $this->assertEveryFindingCarries(Strata::TABLE, [self::CASE_ROWS . '/case_rows.php'], Normalization::TypeAnchored);
+    }
+
+    /**
+     * The same table written twice is a copy, as two seeders carrying the same
+     * rows are: its rows are the second table's rows, and somebody could
+     * remove one of them.
+     */
+    #[Test]
+    public function aCaseTableCopiedIntoASecondMethodStaysAsserted(): void
+    {
+        $this->assertEveryFindingStaysAsserted(Strata::TABLE, [self::CASE_ROWS . '/case_rows_copied.php'], Normalization::TypeAnchored);
     }
 
     /**

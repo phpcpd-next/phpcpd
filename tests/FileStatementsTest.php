@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace LucianoPereira\PhpcpdNext\Tests;
 
+use function array_unique;
 use function count;
 use function file_get_contents;
 use function intdiv;
@@ -370,6 +371,101 @@ final class FileStatementsTest extends TestCase
         self::assertNotNull($appends, 'three literal appends are a run');
         self::assertTrue($all[4]->closing, 'the fixture really does end in a closing-delimiter statement');
         self::assertSame($appends, $withBrace, 'reaching the closing brace does not stop it being one');
+    }
+
+    /**
+     * A table can be written as calls too: one statement per case, every case
+     * the same statement with its literals changed. The header that opens the
+     * method and the brace that closes it hold the rows, and are not rows.
+     */
+    #[Test]
+    public function aStatementRepeatedWithOnlyItsLiteralsChangedIsATable(): void
+    {
+        $facts = FileStatements::fromSource(
+            "<?php\nfunction cases(): void\n{\n"
+            . "    \$this->check(1, 'a');\n"
+            . "    \$this->check(2, 'b');\n"
+            . "    \$this->check(3, 'c');\n}\n",
+        );
+
+        $all = $facts->all();
+
+        $rows  = $facts->literalRows($all[1]->first, $all[3]->last - $all[1]->first + 1);
+        $whole = $facts->literalRows($all[0]->first, $all[4]->last - $all[0]->first + 1);
+
+        self::assertNotNull($rows, 'three calls differing only in literals are a table');
+        self::assertCount(3, $rows);
+        self::assertCount(3, array_unique($rows), 'each row is its own text');
+        self::assertSame($rows, $whole, 'the method around the rows does not change them');
+    }
+
+    /**
+     * A match reaches from one test method's table into the next one's, so
+     * the brace that ends one method and the header that opens the next may
+     * stand between rows. A branch may not: rows under a condition are code.
+     */
+    #[Test]
+    public function rowsRunAcrossTheMethodsTheySitIn(): void
+    {
+        $facts = FileStatements::fromSource(
+            "<?php\nfinal class Cases\n{\n"
+            . "    public function testOne(): void\n    {\n"
+            . "        \$this->check(1, 'a');\n        \$this->check(2, 'b');\n    }\n\n"
+            . "    public function testTwo(): void\n    {\n"
+            . "        \$this->check(3, 'c');\n        \$this->check(4, 'd');\n    }\n}\n",
+        );
+
+        $all  = $facts->all();
+        $rows = $facts->literalRows($all[2]->first, $all[7]->last - $all[2]->first + 1);
+
+        self::assertTrue($all[5]->opensFunction, 'the fixture has a method header between its rows');
+        self::assertNotNull($rows, 'two methods of one-shape rows are one table to the match');
+        self::assertCount(4, $rows);
+
+        $branch = FileStatements::fromSource(
+            "<?php\nif (\$x) {\n    \$this->check(1, 'a');\n    \$this->check(2, 'b');\n}\n",
+        );
+
+        self::assertNull($branch->literalRows(0, $branch->tokenCount()), 'rows under a condition are code');
+    }
+
+    /** The same row written twice is the same text, which is how a copy is told from a table. */
+    #[Test]
+    public function aRowWrittenTwiceIsTheSameRow(): void
+    {
+        $facts = FileStatements::fromSource("<?php\n\$this->check(1, 'a');\n\$this->check(1, 'a');\n");
+        $all   = $facts->all();
+        $rows  = $facts->literalRows($all[0]->first, $all[1]->last - $all[0]->first + 1);
+
+        self::assertNotNull($rows);
+        self::assertSame($rows[0], $rows[1]);
+    }
+
+    /**
+     * Only literals may change. Another call, or a variable where a literal
+     * was, is a statement of another shape, and a run holding one is code.
+     */
+    #[Test]
+    public function aRowOfAnotherShapeIsNotATable(): void
+    {
+        foreach ([
+            "<?php\n\$this->check(1, 'a');\n\$this->other(2, 'b');\n\$this->check(3, 'c');\n",
+            "<?php\n\$this->check(1, 'a');\n\$this->check(\$two, 'b');\n\$this->check(3, 'c');\n",
+            "<?php\n\$this->check(1, 'a');\nif (\$x) {\n    \$this->check(2, 'b');\n}\n\$this->check(3, 'c');\n",
+        ] as $source) {
+            $facts = FileStatements::fromSource($source);
+
+            self::assertNull($facts->literalRows(0, $facts->tokenCount()), $source);
+        }
+    }
+
+    /** One row is a statement, not a table of them. */
+    #[Test]
+    public function oneRowIsNotATable(): void
+    {
+        $facts = FileStatements::fromSource("<?php\nfunction one(): void\n{\n    \$this->check(1, 'a');\n}\n");
+
+        self::assertNull($facts->literalRows(0, $facts->tokenCount()));
     }
 
     /**

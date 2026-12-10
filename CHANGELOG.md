@@ -2,6 +2,11 @@
 
 Every release of phpcpd-next, as it ships. Each entry is one change, in the order the changes landed. The reasoning behind every entry, with the measurements it rests on, is kept in full in docs/release-notes.md.
 
+## Unreleased
+
+- Fixed two case tables written as calls being asserted as a clone of each other. A test writes a table one statement per case — `$this->assertSame(2, $this->complexityOf('…'));` eight times — and every row has one shape, so any run of rows in one table matches any run of the same length in another and order, which the token-bag entry below names as what keeps the contiguous matcher's tables apart, keeps nothing apart. Two methods sharing no case were reported at +2.49 with the advice to extract the shared lines, which are the shape of an assertion; `--raw` finds no clone at all. The `table` stratum gains a third spelling beside the array literal and the append run: rows of one statement differing only in literals, around which a span may hold only the function headers and closing braces of the methods they sit in. Every site must be such a table and no row of one may be a row of another, because a shared row is a copy — the M5 round's copied seeders, or one table pasted into a second method — and a copy stays asserted. Demoted, never suppressed. Measured on Crucible's `tests/unit`, one of 115 findings moves, the one reported; on PHP-Parser, Symfony, PHPUnit and PHP-CS-Fixer, none of 251
+- Fixed the README describing the `table` stratum as the array literal alone; it has also covered a run of literal appends since that spelling was added
+
 ## v2.0.0 - 2026-09-15 MIT Version
 
 - Fixed the token bag being blind to every operator. It bagged only the tokens `token_get_all()` returns as arrays, so `;`, `(`, `=` and every arithmetic and comparison operator never reached it — about half the program text, and the half that says what the code does. `$x = $a + $b;` and `$x = $a - $b;` produced byte-identical bags. `DefaultStrategy` records fixing exactly this on its own side a release ago; the bag never got it, so the two arms of the shipped default disagreed about what a token is. Measured on the injected-clone study, the bag's recall over the guaranteed region goes from 82.8% to 94.8% against Rabin-Karp's 98.3%, closing the gap between the arms from 15.5 points to 3.5

@@ -75,6 +75,26 @@ final readonly class Statement
          * are not available where the question is asked.
          */
         public bool $closing = false,
+        /**
+         * Its tokens with every literal value folded to its kind, hashed, so
+         * two statements that differ only in their literals have one shape —
+         * the rows of a table written as statements. Null for a block, for a
+         * statement that receives a closure, and for a closing run: each holds
+         * or ends something else and is no row.
+         */
+        public ?string $shape = null,
+        /**
+         * Its exact tokens, hashed; set exactly when `$shape` is. Two rows of
+         * one shape with the same text are the same row, which is how a copied
+         * table is told from two tables of one shape.
+         */
+        public ?string $text = null,
+        /**
+         * It is the header of a function or method — the block it opens is a
+         * body, not a branch or a loop. What separates two test methods that
+         * are each a case table is this and a closing run, and nothing else.
+         */
+        public bool $opensFunction = false,
     ) {}
 
     /** How many significant tokens it covers. */

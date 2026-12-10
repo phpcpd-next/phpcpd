@@ -16,6 +16,7 @@ use function array_pop;
 use function constant;
 use function count;
 use function defined;
+use function hash;
 use function in_array;
 use function is_array;
 use function is_int;
@@ -375,7 +376,13 @@ final class FileStatements
             // (Generator $b) { … })` does not put `$b` into the dataflow of the
             // file's top level, and counting it there made 135 breadcrumb
             // registrations look like one coupled procedure.
-            $shape = $block[$index] ? [] : self::withoutClosureArguments($pending[$index]);
+            $shape   = $block[$index] ? [] : self::withoutClosureArguments($pending[$index]);
+            $closing = self::isClosingRun($pending[$index]);
+
+            // A row of a table written as statements is a statement of its own:
+            // not a block's header, not a closing run, and not a call that
+            // receives a closure, whose body is statements somewhere else.
+            $row = $block[$index] || $closing || isset($bodies[$index]) ? null : self::row($pending[$index]);
 
             $built[] = new Statement(
                 $begin,
@@ -386,7 +393,10 @@ final class FileStatements
                 $preamble[$index],
                 $block[$index] ? $vars[$index] : self::variablesOf($shape),
                 $bodies[$index] ?? [],
-                self::isClosingRun($pending[$index]),
+                $closing,
+                $row[0] ?? null,
+                $row[1] ?? null,
+                $block[$index] && self::opensFunction($pending[$index]),
             );
         }
 
@@ -874,6 +884,143 @@ final class FileStatements
         }
 
         return $begin;
+    }
+
+    /**
+     * The rows of a table written as statements that fill this token range —
+     * each row's exact text, hashed, in source order — or null when the range is
+     * not one.
+     *
+     * A table need not be data. Tests write one as a call per case,
+     * `$this->assertSame(2, $this->complexityOf('…'));` over and over, and a
+     * provider as a `yield` per case: every row the same statement with its
+     * literals changed. Neither is an array literal or a run of appends, so
+     * {@see RegionStructure::literalTable()} and {@see literalAppendRun()} cannot
+     * see it.
+     *
+     * Rows are statements of one shape ({@see Statement::$shape}), two or more.
+     * Around and between them a range may hold only what bounds the methods
+     * they sit in — a function header, a closing run — because a match reaches
+     * from one test method's table into the next one's; and at its edges, a
+     * statement it only clips. None of those is a row or counted as one.
+     * Anything else is code — a branch, a loop, a statement of another shape —
+     * and the answer is null.
+     *
+     * The texts are returned rather than a name for the run, because the
+     * question a caller has is the one {@see literalAppendRun()} answers by
+     * identity: is this a table matching another table of the same shape, or a
+     * copy of one? A copy repeats rows; two tables of one shape need not share
+     * any.
+     *
+     * @param int $start  first significant token index
+     * @param int $length how many significant tokens the range covers
+     *
+     * @return ?list<string>
+     */
+    public function literalRows(int $start, int $length): ?array
+    {
+        if ($length <= 0) {
+            return null;
+        }
+
+        $end   = $start + $length - 1;
+        $edges = [$this->statementOf[$start] ?? null, $this->statementOf[$end] ?? null];
+
+        if ($edges[0] === null || $edges[1] === null) {
+            return null;
+        }
+
+        /** @var list<Statement> $held */
+        $held = [];
+        /** @var array<int, true> $seen */
+        $seen = [];
+
+        for ($index = $start; $index <= $end; $index++) {
+            $at = $this->statementOf[$index];
+
+            if (isset($seen[$at])) {
+                continue;
+            }
+
+            $seen[$at] = true;
+            $statement = $this->statements[$at];
+
+            if ($statement->first >= $start && $statement->last <= $end) {
+                $held[] = $statement;
+
+                continue;
+            }
+
+            // Only the first and the last statement may be clipped; one cut
+            // anywhere else is a call whose closure argument the range holds
+            // part of, which is code.
+            if ($at !== $edges[0] && $at !== $edges[1]) {
+                return null;
+            }
+        }
+
+        $rows  = [];
+        $shape = null;
+
+        foreach ($held as $statement) {
+            if ($statement->closing || $statement->opensFunction) {
+                continue;
+            }
+
+            if ($statement->shape === null || $statement->text === null || $statement->shape !== ($shape ??= $statement->shape)) {
+                return null;
+            }
+
+            $rows[] = $statement->text;
+        }
+
+        return count($rows) < 2 ? null : $rows;
+    }
+
+    /**
+     * Does this block header open a function or method body? Its `function`
+     * keyword stands outside every bracket; one inside a condition's brackets
+     * is a closure the condition calls, and the block is still a branch.
+     *
+     * @param list<array{0: int|string, 1: string}> $tokens
+     */
+    private static function opensFunction(array $tokens): bool
+    {
+        $depth = 0;
+
+        foreach ($tokens as [$type]) {
+            if ($type === '(' || $type === '[') {
+                $depth++;
+            } elseif ($type === ')' || $type === ']') {
+                $depth--;
+            } elseif ($depth === 0 && $type === T_FUNCTION) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A statement's shape and its exact text, each hashed: its tokens with every
+     * literal value folded to its kind, and its tokens as written.
+     *
+     * @param list<array{0: int|string, 1: string}> $tokens
+     *
+     * @return array{0: string, 1: string}
+     */
+    private static function row(array $tokens): array
+    {
+        $literals = self::literalTypes();
+        $shape    = '';
+        $text     = '';
+
+        foreach ($tokens as [$type, $value]) {
+            $text  .= $value . "\0";
+            $shape .= (is_int($type) && isset($literals[$type]) ? "\1" . $type : $value) . "\0";
+        }
+
+        return [hash('xxh128', $shape), hash('xxh128', $text)];
     }
 
     /** The one variable a statement names, or null when it names none or several. */

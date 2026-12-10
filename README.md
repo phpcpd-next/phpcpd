@@ -263,7 +263,7 @@ occurrences qualifies:
 
 | tag | what it means |
 |-----|---------------|
-| `table` | every occurrence sits wholly inside a statement-free array literal — a data table, not logic |
+| `table` | every occurrence sits inside a table, not logic: wholly inside a statement-free array literal, inside one run of `$rows[] = …` literal appends, or among rows of one statement that differ only in their literals — a case per call, as tests write them — with no row shared between occurrences |
 | `registration` | every occurrence sits in a file whose top-level statements are predominantly independent registration calls (a route table, a provider binding list) |
 
 There was a third, `fishy`, decided by a trained classifier inside

@@ -42,7 +42,14 @@ use LucianoPereira\PhpcpdNext\Facts\FileFactsIndex;
  *     statements, which no statement-free frame can contain. Two sites in two
  *     *different* runs are not in scope — that identity is
  *     {@see \LucianoPereira\PhpcpdNext\Facts\RegionStructure::sameLiteralTable()}'s,
- *     and the M5 round called copied seeders genuine duplication.
+ *     and the M5 round called copied seeders genuine duplication. The third
+ *     spelling is a table written as calls — a statement per case, every case
+ *     the same statement with its literals changed, as tests write them
+ *     ({@see \LucianoPereira\PhpcpdNext\Facts\FileStatements::literalRows()}).
+ *     Its rows match each other in any order, so two such tables of one shape
+ *     are reported against each other even when they share no case. Every
+ *     site must be one, and no row of one site may be a row of another: a
+ *     shared row is a copy, and a copy stays asserted, as copied seeders do.
  *   - **registration** — every site sits in **one** registration-role file
  *     ({@see \LucianoPereira\PhpcpdNext\Facts\FileRole}), which is decided from
  *     the file's own top-level statements and never from its path. One file,
@@ -92,7 +99,7 @@ use LucianoPereira\PhpcpdNext\Facts\FileFactsIndex;
  */
 final readonly class Strata
 {
-    /** Every site sits wholly inside a statement-free array-literal frame. */
+    /** Every site sits inside a table: an array literal, a run of appends, or rows of one statement. */
     public const string TABLE = 'table';
 
     /** Every site sits in a registration-role file. */
@@ -122,8 +129,10 @@ final readonly class Strata
         $names = [];
         /** @var array<string, true> $runs the literal-append runs the finding sits in */
         $runs = [];
+        /** @var array<string, ?list<string>> $rows site => the rows of the statement table it sits in, or null when it sits in none */
+        $rows = [];
 
-        foreach ($clone->files() as $file) {
+        foreach ($clone->files() as $site => $file) {
             $names[$file->name] = true;
 
             if (!$table && !$registration) {
@@ -168,7 +177,26 @@ final readonly class Strata
                 continue;
             }
 
-            $table = $facts->regions->literalTable($span[0], $span[1]) !== null;
+            if ($facts->regions->literalTable($span[0], $span[1]) !== null) {
+                continue;
+            }
+
+            // A table written as calls: a statement per case, each the same
+            // statement with its literals changed. Neither spelling above sees
+            // it — it is not data and it is not appended — and to a reader it
+            // is a table all the same.
+            $table = ($rows[$site] = $facts->statements->literalRows($span[0], $span[1])) !== null;
+        }
+
+        // A finding inside statement tables is in scope only when every site
+        // is one and no row of one site is a row of another. Rows of one shape
+        // match each other in any order, so the matcher pairs any run of one
+        // table with any run of another the same length: two tables of one
+        // shape, which order was meant to keep it from reporting. A shared row
+        // is what tells a copy apart — two seeders carrying the same rows, one
+        // case table pasted into a second method — and a copy stays asserted.
+        if ($rows !== []) {
+            $table = $table && count($rows) === count($clone->files()) && self::shareNoRow($rows);
         }
 
         $held = [];
@@ -202,5 +230,27 @@ final readonly class Strata
         }
 
         return $held;
+    }
+
+    /**
+     * Whether no row of one site is a row of another. Rows repeated inside one
+     * site are that table's own regularity and are not counted.
+     *
+     * @param array<string, ?list<string>> $tables site => its rows
+     */
+    private static function shareNoRow(array $tables): bool
+    {
+        /** @var array<string, string> $owner row => the first site holding it */
+        $owner = [];
+
+        foreach ($tables as $site => $rows) {
+            foreach ($rows ?? [] as $row) {
+                if (($owner[$row] ??= $site) !== $site) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }
