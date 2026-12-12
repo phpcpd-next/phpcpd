@@ -1,10 +1,10 @@
-# Release checklist: what <!-- [[ $code.release ]] -->2.0.0<!--/--> still needs
+# Release checklist: what <!-- [[ $code.release ]] -->2.0.1<!--/--> still needs
 
 **Internal.** This is the maintainer's working checklist, not documentation for
 anyone using phpcpd-next. Nothing here is a promise to a user, and a reader who
 wants to know what the tool does should be in `README.md` or `docs/` instead.
 
-Current version constant: <!-- [[ $code.version ]] -->2.0.0<!--/-->.
+Current version constant: <!-- [[ $code.version ]] -->2.0.1<!--/-->.
 
 It is the standing answer to "what is left" — not a plan for future work, which
 `docs/research/deferred-engine-work.md` holds, but the list of things that must
@@ -20,7 +20,7 @@ automated release.
 1. **Clean the working tree.** `bin/release.sh` refuses to run on a dirty tree,
    by design.
 2. **`CHANGELOG.md` and `src/Version.php` must agree with the tag.** Both say
-   <!-- [[ $code.version ]] -->2.0.0<!--/--> and the changelog heading is dated.
+   <!-- [[ $code.version ]] -->2.0.1<!--/--> and the changelog heading is dated.
    `release.sh` rewrites the constant and prints the remaining steps; dating the
    heading is manual — `## v2.0 — <Month D, YYYY>`, with an em dash, and the
    version string exactly equal to the git tag, because the changelog renderer

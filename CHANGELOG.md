@@ -2,7 +2,7 @@
 
 Every release of phpcpd-next, as it ships. Each entry is one change, in the order the changes landed. The reasoning behind every entry, with the measurements it rests on, is kept in full in docs/release-notes.md.
 
-## Unreleased
+## v2.0.1 - 2026-12-12
 
 - Fixed two case tables written as calls being asserted as a clone of each other. A test writes a table one statement per case — `$this->assertSame(2, $this->complexityOf('…'));` eight times — and every row has one shape, so any run of rows in one table matches any run of the same length in another and order, which the token-bag entry below names as what keeps the contiguous matcher's tables apart, keeps nothing apart. Two methods sharing no case were reported at +2.49 with the advice to extract the shared lines, which are the shape of an assertion; `--raw` finds no clone at all. The `table` stratum gains a third spelling beside the array literal and the append run: rows of one statement differing only in literals, around which a span may hold only the function headers and closing braces of the methods they sit in. Every site must be such a table and no row of one may be a row of another, because a shared row is a copy — the M5 round's copied seeders, or one table pasted into a second method — and a copy stays asserted. Demoted, never suppressed. Measured on Crucible's `tests/unit`, one of 115 findings moves, the one reported; on PHP-Parser, Symfony, PHPUnit and PHP-CS-Fixer, none of 251
 - Fixed the README describing the `table` stratum as the array literal alone; it has also covered a run of literal appends since that spelling was added

@@ -14,5 +14,5 @@ namespace LucianoPereira\PhpcpdNext;
 
 final class Version
 {
-    public const string NUMBER = '2.0.0';
+    public const string NUMBER = '2.0.1';
 }

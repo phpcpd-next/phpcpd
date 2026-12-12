@@ -268,7 +268,7 @@ occurrences qualifies:
 
 There was a third, `fishy`, decided by a trained classifier inside
 `--triage`. It was **retired in
-<!-- [[ $code.release ]] -->2.0.0<!--/-->** on the condition it shipped under: at the rating round that condition named, every demotion
+2.0.0** on the condition it shipped under: at the rating round that condition named, every demotion
 it got right was already produced by the `table` tag's proof test, and the
 two demotions it alone produced were findings both raters called genuine
 duplication. Both remaining tags *prove* their case from the file's own
@@ -395,7 +395,7 @@ They are research-grade — powerful on the right corpus, but with higher
 false-positive rates on real-world code, which is why they are not in the
 default set or in `--help`.
 
-**`--algorithm=suffixtree` was removed in <!-- [[ $code.release ]] -->2.0.0<!--/-->**, along with `--edit-distance` and `--head-equality`,
+**`--algorithm=suffixtree` was removed in 2.0.0**, along with `--edit-distance` and `--head-equality`,
 which were its knobs and nothing else's. It was the one component of this
 package that was not the project's own work — a PHP port of the ConQAT
 toolkit's approximate-clone suffix tree, carrying an Apache-2.0 attribution
@@ -552,7 +552,7 @@ refreshes only the favourable half is not a limitation note.
 
   Use `--rk` or the default for a number you can act on today.
 
-- **`--algorithm=tokenbag`** — **deprecated in <!-- [[ $code.release ]] -->2.0.0<!--/-->, and deliberately not removed.** Run the token bag alone
+- **`--algorithm=tokenbag`** — **deprecated in 2.0.0, and deliberately not removed.** Run the token bag alone
   (rather than merged with Rabin-Karp); tune the overlap threshold with
   `--min-similarity` (default 0.7). The unified engine now beats it on the
   capability the bag exists for — permutation recall 93.8 % / 89.7 % against
@@ -947,7 +947,7 @@ engines](#advanced-engines--research):
 
 ```
   --algorithm <name>      'rabin-karp', 'unified' or 'tokenbag' (single-engine override;
-                          tokenbag is deprecated in <!-- [[ $code.release ]] -->2.0.0<!--/-->)
+                          tokenbag is deprecated in 2.0.0)
   --fuzzy                 Rename-insensitive (Type-2) matching, without the type anchor
   --type-anchored         Like --fuzzy but preserves type keywords (the default)
   --min-similarity <0-1>  Minimum token-bag overlap (tokenbag only; default: 0.7)
@@ -1296,11 +1296,11 @@ text ships with it, because no code under that licence does; the original is
 credited in [NOTICE](NOTICE) as the ancestry it is, rather than as a licence
 this package still carries.
 
-Until <!-- [[ $code.release ]] -->2.0.0<!--/--> the package carried a third
+Until 2.0.0 the package carried a third
 licence: the approximate-clone suffix tree under
 `src/Detector/Strategy/SuffixTree/` derived from the
 [ConQAT](https://github.com/cqse/conqat) toolkit (CQSE GmbH / TU München)
-and was Apache-2.0. That engine was removed in <!-- [[ $code.release ]] -->2.0.0<!--/--> and the attribution went with it.
+and was Apache-2.0. That engine was removed in 2.0.0 and the attribution went with it.
 
 The diff-by-diff story of the modernisation and the new detection
 capabilities lives in [MODERNIZATION.md](docs/MODERNIZATION.md); the research

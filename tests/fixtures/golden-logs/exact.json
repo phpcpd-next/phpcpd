@@ -1,6 +1,6 @@
 {
     "tool": "phpcpd-next",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "summary": {
         "clones": 1,
         "inconsistentClones": 0,

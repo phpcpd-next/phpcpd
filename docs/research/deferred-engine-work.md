@@ -1,6 +1,6 @@
 # Deferred engine work
 
-Three tasks left out of <!-- [[ $code.release ]] -->2.0.0<!--/-->
+Three tasks left out of 2.0.0
 deliberately. Each is characterised, each has a reproducible benchmark, and
 each changes detection semantics — which is why none landed in a release
 whose recall claim is already settled.
@@ -83,7 +83,7 @@ measurement now, for a reason that had nothing to do with the engine
 11.83s of its 38.601s inside `tests/unit/Metadata`, some ninety
 near-identical test methods.
 
-### php-parser's two files were generated, and <!-- [[ $code.release ]] -->2.0.0<!--/--> did not notice
+### php-parser's two files were generated, and 2.0.0 did not notice
 
 `Php7.php` and `Php8.php` carry a banner — at line 13, below the import
 block:
